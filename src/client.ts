@@ -41,12 +41,12 @@ export interface EvalwrightClientOptions {
  *
  * @example
  * ```ts
- * const client = new EvalwrightClient({
- *   apiKey: process.env.EVALWRIGHT_API_KEY!,
- * });
+ * import { EvalwrightClient } from "@evalwright/sdk";
  *
- * const { prompt } = await client.prompts.resolve("6a1f0c3e9b2d4a7f8e5c1b90", {
- *   vars: { customerName: "Ada" },
+ * const client = new EvalwrightClient({ apiKey: process.env.EVALWRIGHT_API_KEY! });
+ * const id = process.env.EVALWRIGHT_PROMPT_ID!;
+ * const { prompt } = await client.prompts.resolve(id, {
+ *   vars: { name: "Ada", topic: "billing" },
  * });
  * ```
  *

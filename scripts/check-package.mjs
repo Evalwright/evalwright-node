@@ -52,8 +52,10 @@ try {
   const manifest = JSON.parse(read("package.json"));
   assert.deepEqual(manifest.dependencies ?? {}, {});
   assert.equal(manifest.license, "MIT");
-  assert.match(read("README.md"), /^npm install @evalwright\/sdk$/m);
-  assert.doesNotMatch(read("README.md"), /once published|preview build|evalwright-sdk-[\d.]+\.tgz/i);
+  const readme = read("README.md");
+  assert.match(readme, /^npm install @evalwright\/sdk$/m);
+  assert.doesNotMatch(readme, /once published|preview build|evalwright-sdk-[\d.]+\.tgz/i);
+  assert.doesNotMatch(readme, /packages\/sdk|pnpm --filter|EVALWRIGHT_BASE_URL/);
   assert(!manifest.keywords.includes("plexus"), "Remove obsolete keywords");
   assert.deepEqual(archive.files.map(({ path }) => path).sort(), [
     "LICENSE", "README.md", "dist/index.cjs", "dist/index.d.cts", "index.d.ts", "index.js", "package.json",
@@ -76,6 +78,27 @@ try {
   for (const file of ["index.d.ts", "dist/index.d.cts"]) {
     assert.doesNotMatch(read(file), /@internal|requestRealtimeGrant|revalidate|RealtimeGrant|EnvironmentCache|DeployedPrompt|DeployedTemplate|CachedPrompts|@evalwright\/shared-types/);
   }
+
+  // Exercise the exact example included in the tarball against a synthetic deployment.
+  const [template, expected] = [...readme.matchAll(/^```text\r?\n([\s\S]*?)\r?\n```/gm)].map(m => m[1]);
+  const example = readme.match(/^```js\r?\n([\s\S]*?)\r?\n```/m)?.[1];
+  assert(template && expected && example, "Include the template, JavaScript example and output in README");
+  writeFileSync(join(dir, "resolve.mjs"), example);
+  writeFileSync(join(dir, "mock.mjs"), `
+    globalThis.fetch = async (url, init) => {
+      if (url !== "https://api.evalwright.com/v1/prompts" || init.headers.Authorization !== "Bearer plx_test") {
+        throw new Error("Unexpected quick start request");
+      }
+      return Response.json({
+        environment: "development",
+        prompts: [{ promptId: "p", template: ${JSON.stringify(template)}, version: "v1", promptVersionId: "v" }],
+      });
+    };
+  `);
+  const output = execFileSync(process.execPath, ["--import", "./mock.mjs", "resolve.mjs"], {
+    cwd: dir, encoding: "utf8", env: { EVALWRIGHT_API_KEY: "plx_test", EVALWRIGHT_PROMPT_ID: "p" },
+  });
+  assert.equal(output.trimEnd(), expected, "Quick start output differs from README");
 
   // Exercise both conditional exports with the shared declarations.
   writeFileSync(join(dir, "use.cts"), usage);

@@ -26,10 +26,9 @@ export interface PromptsResource {
    *
    * @example
    * ```ts
-   * const { prompt, version } = await client.prompts.resolve(
-   *   INTENT_CLASSIFIER_ID,
-   *   { vars: { utterance: "cancel my plan" } },
-   * );
+   * const { prompt, version } = await client.prompts.resolve(id, {
+   *   vars: { name: "Ada", topic: "billing" },
+   * });
    * ```
    */
   resolve(promptId: string, options?: PromptResolveOptions): Promise<PromptResolveResult>;
