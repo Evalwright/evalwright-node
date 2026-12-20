@@ -1,6 +1,6 @@
 name: Publish
 
-# Publishing a GitHub release tagged v<version> puts that version on npm with provenance.
+# npm trusts this workflow by filename. Keep publish.yml in sync with the trusted publisher.
 on:
   release:
     types: [published]
@@ -14,16 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
       # Trusted publishing needs a newer npm than Node 22 bundles.
       - run: npm install -g npm@11
       - name: Check the tag names the package version
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm publish --provenance --access public
-        env:
-          # Only the first release needs a token; later ones use npm trusted publishing.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
