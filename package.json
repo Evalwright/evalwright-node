@@ -1,6 +1,6 @@
 {
   "name": "@evalwright/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Resolve versioned Evalwright prompts in Node.js with local variable substitution.",
   "type": "module",
   "main": "dist/index.cjs",
