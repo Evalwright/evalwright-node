@@ -1,4 +1,4 @@
-import { renderTemplate } from "./template/template-render.js";
+import { renderTemplate } from "./template-render.js";
 import { EvalwrightClientError } from "./errors.js";
 import type { EnvironmentCache } from "./environment-cache.js";
 import type { Logger } from "./logger.js";

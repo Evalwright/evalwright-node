@@ -27,7 +27,7 @@ describe("EvalwrightClient constructor", () => {
     const { requests, restore } = recordingFetch(() => templateResponse("Hi"));
     try {
       await new EvalwrightClient({ apiKey: "plx_test" }).prompts.resolve("p");
-      expect(requests[0]?.url).toBe("https://api.evalwright.com/v1/prompts");
+      expect(requests[0]?.url).toBe("https://api.evalwright.com/v1/prompts?format=parts-v1");
     } finally {
       restore();
     }
@@ -50,7 +50,7 @@ describe("EvalwrightClient constructor", () => {
       const { requests, restore } = recordingFetch(() => templateResponse("static"));
       try {
         await client({ baseUrl }).prompts.resolve("p");
-        expect(requests[0]?.url).toBe("https://api.example.com/v1/prompts");
+        expect(requests[0]?.url).toBe("https://api.example.com/v1/prompts?format=parts-v1");
       } finally {
         restore();
       }
@@ -61,7 +61,7 @@ describe("EvalwrightClient constructor", () => {
 describe("prompts.resolve", () => {
   it("fetches the environment with the key and fills the variables locally", async () => {
     const { requests, restore } = recordingFetch(() =>
-      templateResponse("Hello {{name}}, re {{topic}}", "v3", "prompt-x"),
+      templateResponse(["Hello ", { name: "name" }, ", re ", { name: "topic" }], "v3", "prompt-x"),
     );
     try {
       const result = await client().prompts.resolve("prompt-x", {
@@ -83,7 +83,7 @@ describe("prompts.resolve", () => {
 
   // Variable values must stay in the caller's process.
   it("never sends variable values to the server", async () => {
-    const { requests, restore } = recordingFetch(() => templateResponse("Hi {{name}}"));
+    const { requests, restore } = recordingFetch(() => templateResponse(["Hi ", { name: "name" }]));
     try {
       await client().prompts.resolve("p", { vars: { name: "secret-customer-name" } });
 
@@ -99,7 +99,7 @@ describe("prompts.resolve", () => {
   });
 
   it("serves later calls from memory, with different values each time", async () => {
-    const { requests, restore } = recordingFetch(() => templateResponse("Hi {{name}}"));
+    const { requests, restore } = recordingFetch(() => templateResponse(["Hi ", { name: "name" }]));
     try {
       const c = client();
       const a = await c.prompts.resolve("p", { vars: { name: "Ada" } });
@@ -129,7 +129,7 @@ describe("prompts.resolve", () => {
   });
 
   it("raises a client error naming every missing variable", async () => {
-    const { restore } = recordingFetch(() => templateResponse("{{a}} {{b}} {{c}}"));
+    const { restore } = recordingFetch(() => templateResponse([{ name: "a" }, " ", { name: "b" }, " ", { name: "c" }]));
     try {
       const error = await client()
         .prompts.resolve("p", { vars: { a: "1" } })
@@ -144,7 +144,7 @@ describe("prompts.resolve", () => {
   });
 
   it("raises a client error for a malformed placeholder in the template", async () => {
-    const { restore } = recordingFetch(() => templateResponse("Hello {{ name }}"));
+    const { restore } = recordingFetch(() => templateResponse({ error: "Malformed template placeholder: {{ name }}" }));
     try {
       await expect(
         client().prompts.resolve("p", { vars: { name: "x" } }),
@@ -193,8 +193,8 @@ describe("prompts.resolve — environment snapshot", () => {
   it("serves every prompt of the environment from one request", async () => {
     const { requests, restore } = recordingFetch(() =>
       environmentResponse([
-        { promptId: "a", template: "A {{x}}", version: "v1", promptVersionId: "a1" },
-        { promptId: "b", template: "B {{x}}", version: "v2", promptVersionId: "b2" },
+        { promptId: "a", template: ["A ", { name: "x" }], version: "v1", promptVersionId: "a1" },
+        { promptId: "b", template: ["B ", { name: "x" }], version: "v2", promptVersionId: "b2" },
       ]),
     );
     try {
@@ -230,7 +230,7 @@ describe("prompts.resolve — environment snapshot", () => {
       const request = new Request(input as RequestInfo, init);
       requests.push(request);
       return requests.length === 1
-        ? templateResponse("Hi {{name}}", "v1")
+        ? templateResponse(["Hi ", { name: "name" }], "v1")
         : new Response(null, { status: 304, headers: { ETag: '"etag-1"' } });
     });
     try {
@@ -269,7 +269,7 @@ describe("realtime", () => {
       await c.prompts.resolve("p");
       await tick();
 
-      expect(requests.map((r) => r.url)).toEqual(["https://api.example.com/v1/prompts"]);
+      expect(requests.map((r) => r.url)).toEqual(["https://api.example.com/v1/prompts?format=parts-v1"]);
     } finally {
       restore();
     }
@@ -290,7 +290,7 @@ describe("realtime", () => {
       if (request.url.startsWith("https://db.example/")) {
         return new Response(server.body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
       }
-      return seen.filter((line) => line.includes("/v1/prompts")).length === 1
+      return seen.filter((line) => line.includes("/v1/prompts?format=parts-v1")).length === 1
         ? templateResponse("Hi (v1)", "v1")
         : templateResponse("Hi (v2)", "v2");
     });
@@ -304,7 +304,7 @@ describe("realtime", () => {
 
       expect((await c.prompts.resolve("p")).version).toBe("v2");
       expect(seen).toContain("POST https://api.example.com/v1/realtime/token");
-      expect(seen).toContain('GET https://api.example.com/v1/prompts "etag-1"');
+      expect(seen).toContain('GET https://api.example.com/v1/prompts?format=parts-v1 "etag-1"');
     } finally {
       c.close();
       restore();
@@ -439,7 +439,7 @@ describe("request boundaries", () => {
     try {
       await c.prompts.resolve("p");
       expect(requests.map(r => r.redirect)).toEqual(["error", "error"]);
-      expect(requests[1]?.url).toBe("http://127.0.0.1:3000/api/v1/prompts");
+      expect(requests[1]?.url).toBe("http://127.0.0.1:3000/api/v1/prompts?format=parts-v1");
     } finally {
       c.close();
       restore();
@@ -714,8 +714,11 @@ describe("prompt request backoff", () => {
 });
 
 describe("server protocol errors", () => {
-  const valid = { promptId: "p", template: "hello", version: "v1", promptVersionId: "1" };
+  const valid = { promptId: "p", template: ["hello"], version: "v1", promptVersionId: "1" };
   it.each([
+    { reason: "unprepared template", prompts: [{ ...valid, template: "Hi {{name}}" }] },
+    { reason: "invalid slot", prompts: [{ ...valid, template: [{ name: 123 }] }] },
+    { reason: "unknown escaping", prompts: [{ ...valid, template: [{ name: "x", escape: "bad" }] }] },
     { reason: "conflicting IDs", prompts: [valid, { ...valid, version: "v2" }] },
     { reason: "empty prompt ID", prompts: [{ ...valid, promptId: "" }] },
     { reason: "empty version", prompts: [{ ...valid, version: "  " }] },

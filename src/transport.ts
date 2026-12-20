@@ -1,5 +1,5 @@
 import { EvalwrightApiError, EvalwrightClientError, toApiError } from "./errors.js";
-import type { DeployedTemplate } from "./contracts.js";
+import type { DeployedTemplate, PreparedTemplate } from "./contracts.js";
 import type { LoadResult } from "./environment-cache.js";
 import { RealtimeSetupError, RealtimeRetryError, type RealtimeGrant } from "./realtime.js";
 
@@ -34,8 +34,17 @@ const jsonBody = async (response: Response): Promise<unknown> => {
 
 const nonBlank = (value: unknown): value is string => typeof value === "string" && value.trim().length > 0;
 
+const isTemplate = (value: unknown): value is PreparedTemplate => {
+  if (!Array.isArray(value)) {
+    return typeof value === "object" && value !== null && "error" in value && nonBlank(value.error);
+  }
+  return value.every(part => typeof part === "string" || (
+    nonBlank(part?.name) && (part.escape === undefined || part.escape === "value")
+  ));
+};
+
 const isPrompt = (value: Partial<DeployedTemplate> | null): value is DeployedTemplate =>
-  nonBlank(value?.promptId) && typeof value.template === "string" &&
+  nonBlank(value?.promptId) && isTemplate(value.template) &&
   nonBlank(value.version) && nonBlank(value.promptVersionId);
 
 export class PromptTransport {
@@ -95,7 +104,7 @@ export class PromptTransport {
 
   fetchEnvironment(etag: string | null, access: AbortSignal): Promise<LoadResult> {
     return this.withDeadline<LoadResult>(access, async signal => {
-      const response = await this.request("prompts", "GET", signal, etag);
+      const response = await this.request("prompts?format=parts-v1", "GET", signal, etag);
       const tag = response.headers.get("ETag");
       if (response.status === 304) {
         // If-None-Match uses weak comparison, so a proxy may add or remove W/.

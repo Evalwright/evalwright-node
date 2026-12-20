@@ -5,9 +5,8 @@ Thanks for helping improve the Evalwright Node SDK.
 ## How this repository works
 
 The SDK is developed in Evalwright's main repository, next to the API it talks
-to, and copied here automatically. The files in `src/template/` hold the
-template rules the Evalwright benchmark also uses, so the SDK renders exactly
-the text a benchmark measured.
+to, and copied here automatically. The API prepares the prompt text and variable
+slots. The SDK fills those slots locally so caller values stay on the caller's server.
 
 You can open issues and pull requests here as usual. A maintainer applies an
 accepted pull request in the main repository, credits you as its author, and
@@ -24,9 +23,6 @@ npm test
 npm run build
 npm run check:package
 ```
-
-Changes to `src/template/` change how every Evalwright prompt renders, in the
-SDK and in benchmarks alike. Open an issue first to discuss them.
 
 ## Reporting a security problem
 

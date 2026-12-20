@@ -15,7 +15,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const prompt = (promptId: string, version: string): DeployedTemplate => ({
   promptId,
-  template: `${promptId} {{name}} (${version})`,
+  template: [`${promptId} `, { name: "name" }, ` (${version})`],
   version,
   promptVersionId: `${promptId}-${version}`,
 });

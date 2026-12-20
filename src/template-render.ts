@@ -1,8 +1,4 @@
-import { composeEscapedSolverPrompt } from "./solver-prompt.js";
-import {
-  extractMalformedPlaceholders,
-  VARIABLE_PLACEHOLDER_PATTERN,
-} from "./variable-template.js";
+import type { PreparedTemplate } from "./contracts.js";
 
 export type TemplateRenderResult =
   | { ok: true; text: string }
@@ -11,29 +7,25 @@ export type TemplateRenderResult =
 const listed = (noun: string, names: readonly string[]): string =>
   `${noun}${names.length === 1 ? "" : "s"}: ${names.join(", ")}`;
 
+// Detect value delimiters even when whitespace or invisible characters separate their parts.
+const SKIPPED = "[\\s\\p{Cf}]*";
+const VALUE_BLOCK_DELIMITER = new RegExp(`<(?=${SKIPPED}(?:/${SKIPPED})?value${SKIPPED}(?:[\\s/>]|$))`, "giu");
+
+export const escapeValue = (value: string): string => value.replace(VALUE_BLOCK_DELIMITER, "&lt;");
+
 export const renderTemplate = (
-  template: string,
+  template: PreparedTemplate,
   vars: Readonly<Record<string, string>>,
 ): TemplateRenderResult => {
-  // Reject malformed placeholders so a misspelled reference cannot silently reach the model.
-  const malformed = extractMalformedPlaceholders(template);
-  if (malformed.length > 0) {
-    return {
-      ok: false,
-      message:
-        `${listed("Malformed template placeholder", malformed)}. ` +
-        `Use exactly {{name}} — an identifier of letters, digits and underscores, ` +
-        `no spaces or dots — or escape a literal as \\{{...}}.`,
-    };
-  }
+  if (!Array.isArray(template)) return { ok: false, message: template.error };
 
   // Capture each own value once so rendering uses exactly what was validated.
   const values = new Map<string, string>();
   const missing: string[] = [];
   const notText: string[] = [];
-  for (const match of template.matchAll(VARIABLE_PLACEHOLDER_PATTERN)) {
-    const name = match[1];
-    if (name === undefined || values.has(name)) continue;
+  for (const part of template) {
+    if (typeof part === "string" || values.has(part.name)) continue;
+    const { name } = part;
     const value = Object.hasOwn(vars, name) ? vars[name] : undefined;
     if (value === undefined) missing.push(name);
     else if (typeof value !== "string") notText.push(name);
@@ -41,5 +33,11 @@ export const renderTemplate = (
   }
   if (missing.length) return { ok: false, message: listed("Missing required variable", missing) };
   if (notText.length) return { ok: false, message: listed("Value that is not a string, for variable", notText) };
-  return { ok: true, text: composeEscapedSolverPrompt(template, values) };
+
+  const text = template.map(part => {
+    if (typeof part === "string") return part;
+    const value = values.get(part.name)!;
+    return part.escape === "value" ? escapeValue(value) : value;
+  }).join("");
+  return { ok: true, text };
 };

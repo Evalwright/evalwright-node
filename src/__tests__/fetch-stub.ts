@@ -9,8 +9,8 @@ export const installFetch = (impl: typeof fetch) => {
   };
 };
 
-export const templateResponse = (template: string, version = "v1", promptId = "p") =>
-  environmentResponse([{ promptId, template, version, promptVersionId: `ver-${version}` }]);
+export const templateResponse = (template: string | DeployedTemplate["template"], version = "v1", promptId = "p") =>
+  environmentResponse([{ promptId, template: typeof template === "string" ? [template] : template, version, promptVersionId: `ver-${version}` }]);
 
 export const environmentResponse = (
   prompts: DeployedTemplate[],

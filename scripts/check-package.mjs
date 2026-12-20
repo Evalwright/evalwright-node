@@ -32,7 +32,7 @@ async function verifyResolution() {
       esm.EvalwrightClient !== EvalwrightClient) throw new Error("ESM and CommonJS load different SDK classes");
   globalThis.fetch = async () => Response.json({
     environment: "production",
-    prompts: [{ promptId: "p", template: "Hello {{name}}", version: "v1", promptVersionId: "v" }],
+    prompts: [{ promptId: "p", template: ["Hello ", { name: "name" }], version: "v1", promptVersionId: "v" }],
   });
   const result: PromptResolveResult = await prompts.resolve("p", { vars: { name: "Ada" } });
   if (result.prompt !== "Hello Ada" || result.version !== "v1" || result.promptVersionId !== "v") {
@@ -61,18 +61,13 @@ try {
     "LICENSE", "README.md", "dist/index.cjs", "dist/index.d.cts", "index.d.ts", "index.js", "package.json",
   ]);
   assert.match(read("LICENSE"), /Permission is hereby granted/);
-  // Only the modules that render a template may be bundled, from shared-types here or from
-  // src/template/ in the public repository.
-  const bundledSharedTypes = ["solver-prompt", "template-render", "variable-template"];
   for (const file of ["index.js", "dist/index.cjs"]) {
     const code = read(file);
-    const unwanted = code.match(/sourceMappingURL|@evalwright\/shared-types/);
-    assert(!unwanted, `${file} contains ${unwanted?.[0]}`);
-    const modules = [...code.matchAll(/^\/\/ (?:\.\.\/shared-types\/dist|src\/template)\/([\w-]+)\.[jt]s$/gm)].map((m) => m[1]);
-    const expected = file.endsWith(".cjs") ? bundledSharedTypes : [];
-    assert.deepEqual([...new Set(modules)].sort(), expected, `${file} bundles unexpected shared-types modules`);
+    assert.doesNotMatch(code, /sourceMappingURL|@evalwright\/shared-types|composeSolverPrompt|flowchart|BRAID|benchmark/i);
+    const shared = [...code.matchAll(/^\/\/ \.\.\/shared-types\/dist\/([\w-]+)\.js$/gm)].map(m => m[1]);
+    for (const name of shared) assert.equal(name, "template-render", "Unexpected shared module");
     // esbuild's module markers and CommonJS note are the only line comments allowed in the published code.
-    const comment = code.match(/^\s*\/\/(?! (?:src(?:\/template)?|\.\.\/shared-types\/dist)\/[\w-]+\.[jt]s$| Annotate the CommonJS export names for ESM import in node:$).*$/m);
+    const comment = code.match(/^\s*\/\/(?! (?:src|\.\.\/shared-types\/dist)\/[\w-]+\.[jt]s$| Annotate the CommonJS export names for ESM import in node:$).*$/m);
     assert(!comment, `${file} publishes an internal comment: ${comment?.[0].trim()}`);
   }
   for (const file of ["index.d.ts", "dist/index.d.cts"]) {
@@ -83,15 +78,16 @@ try {
   const [template, expected] = [...readme.matchAll(/^```text\r?\n([\s\S]*?)\r?\n```/gm)].map(m => m[1]);
   const example = readme.match(/^```js\r?\n([\s\S]*?)\r?\n```/m)?.[1];
   assert(template && expected && example, "Include the template, JavaScript example and output in README");
+  assert.equal(template, "Reply to {{name}} about {{topic}}.");
   writeFileSync(join(dir, "resolve.mjs"), example);
   writeFileSync(join(dir, "mock.mjs"), `
     globalThis.fetch = async (url, init) => {
-      if (url !== "https://api.evalwright.com/v1/prompts" || init.headers.Authorization !== "Bearer plx_test") {
+      if (url !== "https://api.evalwright.com/v1/prompts?format=parts-v1" || init.headers.Authorization !== "Bearer plx_test") {
         throw new Error("Unexpected quick start request");
       }
       return Response.json({
         environment: "development",
-        prompts: [{ promptId: "p", template: ${JSON.stringify(template)}, version: "v1", promptVersionId: "v" }],
+        prompts: [{ promptId: "p", template: ["Reply to ", { name: "name" }, " about ", { name: "topic" }, "."], version: "v1", promptVersionId: "v" }],
       });
     };
   `);
