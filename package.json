@@ -52,6 +52,9 @@
     "typecheck": "tsc --noEmit",
     "check:package": "node scripts/check-package.mjs"
   },
+  "overrides": {
+    "esbuild": "0.28.2"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.4.0",

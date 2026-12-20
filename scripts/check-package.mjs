@@ -54,7 +54,7 @@ try {
   assert.equal(manifest.license, "MIT");
   const readme = read("README.md");
   assert.match(readme, /^npm install @evalwright\/sdk$/m);
-  assert.doesNotMatch(readme, /once published|preview build|evalwright-sdk-[\d.]+\.tgz/i);
+  assert.doesNotMatch(readme, /once published|preview build|(?:before|after) the (?:first )?npm release|git clone|npm pack\b|\.tgz\b/i);
   assert.doesNotMatch(readme, /packages\/sdk|pnpm --filter|EVALWRIGHT_BASE_URL/);
   assert(!manifest.keywords.includes("plexus"), "Remove obsolete keywords");
   assert.deepEqual(archive.files.map(({ path }) => path).sort(), [

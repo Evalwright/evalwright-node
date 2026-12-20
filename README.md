@@ -7,27 +7,11 @@ Load a deployed prompt from [Evalwright](https://evalwright.com/) and fill in it
 <!-- #region install -->
 Use Node.js 18 or later. The example below uses Node.js 20.6+ to load a `.env` file.
 
-**Before the first npm release**, build the SDK from its public repository with Node.js 22 or 24 and npm 11. Run these commands next to your backend directory.
-
-```sh
-git clone https://github.com/Evalwright/evalwright-node.git
-cd evalwright-node
-npm ci
-npm run build
-npm pack --ignore-scripts
-```
-
-In your backend directory, install the archive. If your shell does not expand `*`, use the filename printed by `npm pack`.
-
-```sh
-npm install ../evalwright-node/evalwright-sdk-*.tgz
-```
-
-**After the npm release**, replace the steps above with this command in your backend.
-
 ```sh
 npm install @evalwright/sdk
 ```
+
+If npm returns `E404`, [install from source](https://github.com/Evalwright/evalwright-node/blob/main/CONTRIBUTING.md#install-from-source).
 <!-- #endregion install -->
 
 ## Deploy a prompt
