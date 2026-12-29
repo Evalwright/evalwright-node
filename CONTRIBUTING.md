@@ -26,10 +26,10 @@ npm pack --ignore-scripts
 ```
 
 In your backend directory, install the archive using the filename printed by
-`npm pack`. For version 0.1.1, run
+`npm pack`. For version 0.1.2, run
 
 ```sh
-npm install ../evalwright-node/evalwright-sdk-0.1.1.tgz
+npm install ../evalwright-node/evalwright-sdk-0.1.2.tgz
 ```
 
 ## Before you open a pull request
