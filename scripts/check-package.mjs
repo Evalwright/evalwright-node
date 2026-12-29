@@ -18,7 +18,7 @@ const npm = (cwd, args) => execFileSync("npm", [...args, "--ignore-scripts", "--
 const usage = `
 import { EvalwrightClient, EvalwrightApiError, EvalwrightClientError, type PromptResolveResult, type PromptsResource } from "@evalwright/sdk";
 const client = new EvalwrightClient({
-  apiKey: "plx_test",
+  apiKey: "evw_test",
   baseUrl: "https://example.invalid",
   logging: { logger: { debug() {}, warn() {} } },
 });
@@ -82,7 +82,7 @@ try {
   writeFileSync(join(dir, "resolve.mjs"), example);
   writeFileSync(join(dir, "mock.mjs"), `
     globalThis.fetch = async (url, init) => {
-      if (url !== "https://api.evalwright.com/v1/prompts?format=parts-v1" || init.headers.Authorization !== "Bearer plx_test") {
+      if (url !== "https://api.evalwright.com/v1/prompts?format=parts-v1" || init.headers.Authorization !== "Bearer evw_test") {
         throw new Error("Unexpected quick start request");
       }
       return Response.json({
@@ -92,7 +92,7 @@ try {
     };
   `);
   const output = execFileSync(process.execPath, ["--import", "./mock.mjs", "resolve.mjs"], {
-    cwd: dir, encoding: "utf8", env: { EVALWRIGHT_API_KEY: "plx_test", EVALWRIGHT_PROMPT_ID: "p" },
+    cwd: dir, encoding: "utf8", env: { EVALWRIGHT_API_KEY: "evw_test", EVALWRIGHT_PROMPT_ID: "p" },
   });
   assert.equal(output.trimEnd(), expected, "Quick start output differs from README");
 

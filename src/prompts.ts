@@ -20,7 +20,7 @@ export interface PromptsResource {
    * @param promptId - Prompt ID copied from the app.
    * @param options - Template values and an optional cancellation signal.
    * @returns Rendered system text, version ID and deployment label.
-   * @throws {EvalwrightClientError} For missing or invalid values or malformed placeholders.
+   * @throws {EvalwrightClientError} For an empty prompt ID, missing or invalid values, or malformed placeholders.
    * @throws {EvalwrightApiError} If access is refused, the prompt has no deployment, or an API failure prevents a lookup.
    * @throws `TimeoutError` If the request times out and the prompt is unavailable in the cache.
    *
@@ -49,6 +49,9 @@ export class CachedPrompts implements PromptsResource {
   async resolve(promptId: string, options: PromptResolveOptions = {}): Promise<PromptResolveResult> {
     // An aborted caller must not start a fetch that other callers would then share.
     options.signal?.throwIfAborted();
+    if (typeof promptId !== "string" || promptId.trim() === "") {
+      throw new EvalwrightClientError("`resolve` requires a prompt ID. Copy it from the prompt's page in Evalwright.");
+    }
     const cached = await untilAborted(this.#cache.get(promptId), options.signal);
     const rendered = renderTemplate(cached.template, options.vars ?? {});
     if (!rendered.ok) throw new EvalwrightClientError(rendered.message);

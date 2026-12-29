@@ -32,4 +32,4 @@ export const recordingFetch = (respond: (url: string) => Response) => {
 };
 
 export const client = (extra: Partial<ConstructorParameters<typeof EvalwrightClient>[0]> = {}) =>
-  new EvalwrightClient({ apiKey: "plx_secret", baseUrl: "https://api.example.com", ...extra });
+  new EvalwrightClient({ apiKey: "evw_secret", baseUrl: "https://api.example.com", ...extra });

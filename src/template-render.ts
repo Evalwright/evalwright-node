@@ -32,7 +32,10 @@ export const renderTemplate = (
     values.set(name, value ?? "");
   }
   if (missing.length) return { ok: false, message: listed("Missing required variable", missing) };
-  if (notText.length) return { ok: false, message: listed("Value that is not a string, for variable", notText) };
+  if (notText.length) {
+    const rule = notText.length === 1 ? "Variable must be a string" : "Variables must be strings";
+    return { ok: false, message: `${rule}: ${notText.join(", ")}` };
+  }
 
   const text = template.map(part => {
     if (typeof part === "string") return part;

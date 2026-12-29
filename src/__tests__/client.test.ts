@@ -26,7 +26,7 @@ describe("EvalwrightClient constructor", () => {
   it("uses the Evalwright API when no baseUrl is given", async () => {
     const { requests, restore } = recordingFetch(() => templateResponse("Hi"));
     try {
-      await new EvalwrightClient({ apiKey: "plx_test" }).prompts.resolve("p");
+      await new EvalwrightClient({ apiKey: "evw_test" }).prompts.resolve("p");
       expect(requests[0]?.url).toBe("https://api.evalwright.com/v1/prompts?format=parts-v1");
     } finally {
       restore();
@@ -34,7 +34,7 @@ describe("EvalwrightClient constructor", () => {
   });
 
   it("rejects an empty baseUrl instead of falling back to the default", () => {
-    expect(() => new EvalwrightClient({ apiKey: "plx_test", baseUrl: "" })).toThrow(
+    expect(() => new EvalwrightClient({ apiKey: "evw_test", baseUrl: "" })).toThrow(
       EvalwrightClientError,
     );
   });
@@ -75,7 +75,19 @@ describe("prompts.resolve", () => {
       });
       expect(requests).toHaveLength(1);
       expect(requests[0]?.method).toBe("GET");
-      expect(requests[0]?.headers.get("authorization")).toBe("Bearer plx_secret");
+      expect(requests[0]?.headers.get("authorization")).toBe("Bearer evw_secret");
+    } finally {
+      restore();
+    }
+  });
+
+  it("refuses an empty prompt ID as a mistake in the call, before any request", async () => {
+    const { requests, restore } = recordingFetch(() => templateResponse("Hi"));
+    try {
+      for (const id of ["", "  ", undefined as unknown as string]) {
+        await expect(client().prompts.resolve(id)).rejects.toThrow(EvalwrightClientError);
+      }
+      expect(requests).toHaveLength(0);
     } finally {
       restore();
     }
@@ -782,7 +794,7 @@ describe("server protocol errors", () => {
   it.each([undefined, "", "   "])("rejects a realtime grant with token %j", async idToken => {
     const restore = installFetch(async () => Response.json({ streamUrl: "https://db.firebaseio.com/x.json", idToken }));
     try {
-      const transport = new PromptTransport("plx_secret", "https://api.example.com", 1_000);
+      const transport = new PromptTransport("evw_secret", "https://api.example.com", 1_000);
       await expect(transport.requestRealtimeGrant(new AbortController().signal)).rejects.toBeInstanceOf(RealtimeSetupError);
     } finally {
       restore();
@@ -805,7 +817,7 @@ describe("non-JSON answers", () => {
   it("treats a realtime grant that is not JSON as a setup error", async () => {
     const restore = installFetch(async () => new Response("<html>proxy</html>", { status: 200 }));
     try {
-      const transport = new PromptTransport("plx_secret", "https://api.example.com", 1_000);
+      const transport = new PromptTransport("evw_secret", "https://api.example.com", 1_000);
       await expect(transport.requestRealtimeGrant(new AbortController().signal)).rejects.toBeInstanceOf(RealtimeSetupError);
     } finally {
       restore();
