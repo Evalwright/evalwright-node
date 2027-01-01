@@ -23,8 +23,8 @@ In [Evalwright](https://evalwright.com/), open a project and select **Prompts �
 Reply to {{name}} about {{topic}}.
 ```
 
-1. Select **Save as new version**. In **History**, choose **Deploy to Development** for `v1`.
-2. Copy **Prompt ID** beside the prompt name.
+1. Select **Save as v1**. In **History**, choose **Deploy to Development** for `v1`.
+2. Open **⋯** beside the prompt name and choose **Copy prompt ID**.
 3. In the same project, open **API keys → New API key**. Enter a name, choose **Development** and select **Create**. Copy the key now. It is shown only once.
 <!-- #endregion deploy -->
 
