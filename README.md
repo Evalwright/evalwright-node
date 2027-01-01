@@ -10,14 +10,12 @@ Use Node.js 18 or later. The example below uses Node.js 20.6+ to load a `.env` f
 ```sh
 npm install @evalwright/sdk
 ```
-
-If npm returns `E404`, [install from source](https://github.com/Evalwright/evalwright-node/blob/main/CONTRIBUTING.md#install-from-source).
 <!-- #endregion install -->
 
 ## Deploy a prompt
 
 <!-- #region deploy -->
-In [Evalwright](https://evalwright.com/), open a project and select **Prompts → New Prompt**. Name it `Support reply`, select **Create** and paste this text into the editor.
+In [Evalwright](https://evalwright.com/), open a project and select **Prompts → New prompt**. Name it `Support reply`, select **Create prompt** and paste this text into the editor.
 
 ```text
 Reply to {{name}} about {{topic}}.
@@ -25,7 +23,7 @@ Reply to {{name}} about {{topic}}.
 
 1. Select **Save as v1**. In **History**, choose **Deploy to Development** for `v1`.
 2. Open **⋯** beside the prompt name and choose **Copy prompt ID**.
-3. In the same project, open **API keys → New API key**. Enter a name, choose **Development** and select **Create**. Copy the key now. It is shown only once.
+3. In the same project, open **API keys → New API key**. Enter a name, choose **Development** and select **Create key**. Copy the key now. It is shown only once.
 <!-- #endregion deploy -->
 
 ## Run the example
